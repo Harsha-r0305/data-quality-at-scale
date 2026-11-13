@@ -57,7 +57,7 @@ def verify_datasets():
             amz_review_bytes += size
 
     # Also check HF cache for Amazon Reviews
-    hf_cache_files = glob.glob(r"C:\Users\Harsha_R\.cache\huggingface\datasets\**\*.arrow", recursive=True)
+    hf_cache_files = glob.glob(os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "datasets", "**", "*.arrow"), recursive=True)
     hf_review_rows = 0
     hf_meta_rows = 0
     import pyarrow as pa

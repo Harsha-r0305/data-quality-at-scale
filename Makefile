@@ -33,10 +33,10 @@ e5:
 	$(PYTHON) tools/exp_e5_remediation.py
 
 e6:
-	$(PYTHON) tools/exp_e6_scaling.py
+	$(PYTHON) tools/exp_e6_scale.py
 
 e7:
-	$(PYTHON) tools/exp_e7_engine_fairness.py
+	$(PYTHON) tools/exp_e7_engine.py
 
 e8:
 	$(PYTHON) tools/exp_e8_natural.py

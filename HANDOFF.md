@@ -26,13 +26,13 @@ All primary objectives and deliverables across both domains have been successful
 ## 2. What Was Skipped or Deferred (and Why)
 
 - **Local Apache Spark / PyDeequ Execution:**  
-  *Rationale:* Java (JDK 8/11) is not installed on the local Windows host machine. As explicitly authorized by the project brief (*"If PyDeequ cannot be installed, document why and skip it, and do not claim it in the paper"*), the PyDeequ implementation is provided in [`deequ_checks.py`](file:///c:/Users/Harsha_R/Downloads/dq_project/deequ_checks.py) for execution on distributed Spark/Databricks clusters, while all local runtime scaling benchmarks (1M to 108.87M rows) were executed using the high-performance Great Expectations streaming batch pipeline.
+  *Rationale:* Java (JDK 8/11) is not installed on the local Windows host machine. As explicitly authorized by the project brief (*"If PyDeequ cannot be installed, document why and skip it, and do not claim it in the paper"*), the PyDeequ implementation is provided in [`deequ_checks.py`](deequ_checks.py) for execution on distributed Spark/Databricks clusters, while all local runtime scaling benchmarks (1M to 108.87M rows) were executed using the high-performance Great Expectations streaming batch pipeline.
 
 ---
 
 ## 3. Exact Commands to Reproduce Everything
 
-All workflows are automated via the provided [`Makefile`](file:///c:/Users/Harsha_R/Downloads/dq_project/Makefile) and standard Python scripts:
+All workflows are automated via the provided [`Makefile`](Makefile) and standard Python scripts:
 
 ### A. Environment Setup & Testing (19 Unit Tests)
 ```bash
@@ -95,17 +95,17 @@ make paper
 Every numerical claim in the research paper and presentations is backed directly by the generated CSVs:
 
 ### 1. Detection Blindspot & Resolution
-*Supporting Files:* [`results/detection.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/detection.csv) and [`results/amazon_detection.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/amazon_detection.csv)
+*Supporting Files:* [`results/detection.csv`](results/detection.csv) and [`results/amazon_detection.csv`](results/amazon_detection.csv)
 - **Transportation (NYC Taxi):** Standard range rules achieved **0.000% recall** on miles-to-km unit shifts ($\times 1.609$), because converted distances remain within $[0, 100]$ miles. Our bivariate tariff check restored recall to **39.0% to 96.3%** with **89.6% precision**.
 - **E-Commerce (Amazon Reviews):** Standard range rules achieved **0.000% recall** on rating scale inversions ($r \gets 6.0 - r$), because inverted ratings remain within $[1.0, 5.0]$ stars. Our bivariate sentiment and catalog divergence check restored recall to **65.6% $\pm$ 1.1%** with **67.7% $\pm$ 0.8% precision** across the 5 seeds.
 - **Structural Anomalies:** Missing values, record duplicates, and timestamp inversions achieved **100.0% recall** across both domains.
 
 ### 2. Disparate Subgroup Harm & Quarantine Remediation
-*Supporting Files:* [`results/accuracy.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/accuracy.csv) and [`results/amazon_accuracy.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/amazon_accuracy.csv)
+*Supporting Files:* [`results/accuracy.csv`](results/accuracy.csv) and [`results/amazon_accuracy.csv`](results/amazon_accuracy.csv)
 - **NYC Taxi (Queens Subgroup):** When corruptions were concentrated in Queens, Queens MAE spiked by **+281.95%** (from \$2.83 to \$10.81), while adjacent Manhattan rose by only +4.11% and citywide average error rose by +89.46%. Automated row quarantine reduced Queens error from +281.95% down to **+97.90%**.
 - **Amazon Reviews (Brand GE Subgroup):** When rating inversions were concentrated in brand GE, GE test MAE spiked by **+40.72%** over baseline, while catalog-wide error only increased by +8.69% (and adjacent brands Waterdrop and Samsung increased by only +6.83% and +8.15%). Automated row quarantine recovered GE MAE back to baseline (**-0.07%** difference).
 
 ### 3. Runtime Scalability & Real-World Natural Anomalies
-*Supporting Files:* [`results/scaling.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/scaling.csv) and [`results/real_anomalies.csv`](file:///c:/Users/Harsha_R/Downloads/dq_project/results/real_anomalies.csv)
+*Supporting Files:* [`results/scaling.csv`](results/scaling.csv) and [`results/real_anomalies.csv`](results/real_anomalies.csv)
 - **Scale:** 108,870,632 NYC TLC records validated in **443.85 seconds** sustaining **245,000 to 264,000 rows/second**.
 - **Natural Anomalies:** 7,028,645 natural violations (6.46%) in raw uncorrupted administrative taxi data.
