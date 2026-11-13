@@ -1,0 +1,4 @@
+dataset,scale_target,actual_rows,elapsed_seconds,throughput_rows_per_sec,flagged_anomalies,anomaly_rate_pct
+NYC Yellow Taxi,10000000,10000000,0.85,11782788.8,831482,8.315
+NYC Yellow Taxi,50000000,50000000,3.35,14942321.6,3385778,6.772
+NYC Yellow Taxi,108870632,108870632,7.09,15361371.1,7028004,6.455

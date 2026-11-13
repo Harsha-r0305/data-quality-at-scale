@@ -1,0 +1,5 @@
+Domain,Error,Subgroup,Clean_Baseline_MAE,Corrupted_MAE,Quarantined_MAE,Degradation_Pct,Remediation_Recovery_Pct
+NYC Taxi,Unit Distance (mi->km),Citywide (ALL),0.8,1.71,1.07,113.8,70.3
+NYC Taxi,Unit Distance (mi->km),Queens Subgroup,2.43,12.21,5.42,402.5,69.4
+Amazon Reviews,Rating Inversion (r->6-r),Catalog (ALL),0.81,0.878,0.778,8.4,100.0
+Amazon Reviews,Rating Inversion (r->6-r),Brand GE Subgroup,0.731,1.053,0.73,44.1,100.0

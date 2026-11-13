@@ -1,0 +1,248 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\setlength{\textfloatsep}{5pt plus 2pt minus 1pt}
+\setlength{\floatsep}{4pt plus 2pt minus 1pt}
+\setlength{\intextsep}{4pt plus 2pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 2pt minus 1pt}
+\setlength{\dblfloatsep}{4pt plus 2pt minus 1pt}
+\setlength{\abovecaptionskip}{2.5pt plus 1pt minus 0.5pt}
+\setlength{\belowcaptionskip}{1pt plus 1pt minus 0.5pt}
+
+\begin{document}
+
+\title{Data Quality at Scale: Detection Blindspots, Subgroup Degradation, and Quarantine Remediation across Urban Mobility and E-Commerce ML Pipelines}
+
+\author{
+  \IEEEauthorblockN{Harsha R , Gaurav S}
+  \IEEEauthorblockA{Department of Computer Science and Engineering (AI\&ML) \\
+  PES University \\
+  Bengaluru, India}
+}
+
+\maketitle
+
+\begin{abstract}
+Production machine learning (ML) pipelines depend fundamentally on upstream data veracity; undetected data anomalies silently distort model gradient updates and downstream inference. We present a comprehensive empirical investigation of data quality at scale across two massive operational domains: the NYC Taxi \& Limousine Commission (TLC) mobility benchmark (108.87M records spanning 2021--2023) and the Amazon Reviews 2023 benchmark (23.75M records across six product categories). Evaluating automated validation suites across 20 independent seeds, we uncover a critical architectural blindspot: standard unary range assertions achieve 100\% recall on structural schema defects but exhibit complete blindspots (0.0\% recall, precision undefined) on subtle unit conversions (miles-to-km shifts, $\times 1.609$) and rating inversions ($r \gets 6 - r$), as corrupted values strictly satisfy valid operational bounds ($P(1.609 \cdot X > 100) \approx 2.16 \times 10^{-5}$). We resolve this vulnerability through domain-grounded bivariate consistency checks (epoch-aware tariff and kinematic bounds; lexical sentiment and catalog divergence), elevating detection recall to 48.2\%--57.2\% in mobility and 65.6\% in reviews. Crucially, when corruptions concentrate within operational subgroups (Queens taxi zones or GE appliances), downstream gradient-boosted regressors suffer severe localized degradation (+370.4\% Queens MAE and +41.5\% GE MAE), whereas adjacent subgroups remain largely insulated (+0.8\% Brooklyn). We analyze the Queens airport confound, proving that removing flat-fare trips moderates the Queens error surge to +45.7\%. We map the operational alarm-gap regime where citywide degradation remains under standard +5\% alerts while subgroup error surges. Finally, we demonstrate that automated row-level quarantine reduces Queens error to \$2.916 while avoiding batch-rejection pipeline halts, and verify horizontal scalability up to 108.87M records sustaining 754,788 rows/s validation throughput.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Data quality, ML pipelines, silent data corruption, Great Expectations, Polars, subgroup fairness, row quarantine.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern machine learning architectures in transportation logistics, e-commerce, and high-frequency analytical systems ingest hundreds of millions of data points daily \cite{breck2019data, schelter2018automating}. While modern data lakehouses provide unprecedented ingestion velocity, they simultaneously exacerbate vulnerability to upstream data quality (DQ) failures \cite{sambasivan2021everyone, zha2023data}. Unlike classical software errors that throw runtime exceptions, data anomalies enter ML training and scoring pipelines \textit{silently}: schema validators accept corrupted records because field types and coarse range intervals remain technically valid, allowing distorted features to bias model parameters \cite{biessmann2021automated, redyuk2021automating}.
+
+The emerging paradigm of Data-Centric AI posits that model performance is fundamentally bounded by data veracity rather than architectural complexity alone \cite{zha2023data, whang2023data}. However, operationalizing automated quality validation at production scale encounters three critical challenges:
+
+\textbf{1) Unary Blindspots vs. Complex Corruptions:} High-velocity pipelines typically rely on lightweight unary schema constraints (e.g., non-null assertions and coarse min/max range boundaries) to maintain throughput \cite{gong2020great, baylor2017tfx}. Yet subtle unit conversions (e.g., statute miles recorded as kilometers, $\times 1.609$) and semantic rating scale reversals produce values that strictly satisfy legal bounds.
+
+\textbf{2) Aggregate Masking and Subgroup Degradation:} Data generation faults in physical or distributed systems are rarely uniform \cite{mehrabi2021survey}. Sensor glitches, vendor API format mismatches, or regional hardware telemetry failures frequently concentrate corruptions within a specific geographical zone or catalog merchant. When monitoring systems measure only global loss or citywide Mean Absolute Error (MAE), severe localized degradation remains entirely hidden beneath aggregate operational thresholds \cite{budach2022effects}.
+
+\textbf{3) Remediation Halts vs. Quarantine Trade-offs:} Traditional pipeline remediation defaults to coarse batch rejection, discarding hundreds of thousands of valid rows when a batch fails validation. Conversely, naive row dropping discards valuable clean records, incurring high sample attrition \cite{northcutt2021confident}.
+
+\subsection{Contributions}
+In this paper, we conduct an end-to-end empirical study across 108.87M mobility trips and 23.75M e-commerce reviews. Our primary contributions are:
+\begin{enumerate}
+    \item \textbf{Detectability Frontier and Benchmark (E1--E2):} We formalize the detectability frontier across corruption scales $c \in [1.05, 100.0]$, comparing basic range assertions, Great Expectations batch-level distribution checks, epoch-aware tariff bounds, zone-pair spatial consistency, and Isolation Forests across 20 random seeds.
+    \item \textbf{Subgroup Dose-Response and Airport Confound (E3):} We evaluate within-subgroup dose-response across NYC boroughs and e-commerce brands. We discover and decouple the Queens airport confound, showing that excluding flat-fare airport trips reduces Queens degradation from +370.4\% to +45.7\%.
+    \item \textbf{Alarm-Gap Boundary Analysis (E4):} We chart the 2D operational boundary (subgroup volume share $\times$ within-subgroup corruption rate) where global alert thresholds (+5\% to +10\%) fail to trigger despite acute subgroup degradation.
+    \item \textbf{Quarantine Remediation and Trade-offs (E5):} We benchmark six remediation strategies at equal conditions, demonstrating that statistical quarantine restores localized accuracy (\$2.916 vs \$3.801 untreated) while quantifying the precise conditions where quarantine incurs sample attrition.
+    \item \textbf{Multi-Million Scalability and Engine Fairness (E6--E8):} We profile horizontal scaling up to 108.87M rows, analyze streaming duplicate leakage in Great Expectations (up to 89.7\% cross-chunk leakage), and quantify natural anomalies across 36 consecutive months of production telemetry.
+\end{enumerate}
+
+\section{Related Work}
+\textbf{Automated Data Quality Verification:} Deequ \cite{schelter2018automating} pioneered declarative unit testing for large datasets via Apache Spark aggregates. Great Expectations \cite{gong2020great} established open-source schema validation suites in Python. Recent extensions by Redyuk et al.\ \cite{redyuk2021automating} and Biessmann et al.\ \cite{biessmann2021automated} investigated dynamic validation and learned data tests. Our work differs by evaluating row-level detection precision, recall, and downstream predictive consequences across controlled multi-seed corruption experiments.
+
+\textbf{ML Data Validation and Integrity:} Breck et al.\ \cite{breck2019data} and Baylor et al.\ \cite{baylor2017tfx} formalized ML validation within TensorFlow Data Validation (TFDV), focusing on distribution drift and training-serving skew. Budach et al.\ \cite{budach2022effects} and Mohammed et al.\ \cite{budach2022effects} conducted systematic surveys on how tabular corruptions degrade ML classifiers. Northcutt et al.\ \cite{northcutt2021confident} introduced confident learning for label noise. We expand this literature by characterizing row-level unit conversion blindspots and bivariate physical-semantic recovery.
+
+\textbf{Subgroup Fairness and Data Cascades:} Sambasivan et al.\ \cite{sambasivan2021everyone} documented pervasive ``data cascades'' in high-stakes AI. Mehrabi et al.\ \cite{mehrabi2021survey} and Whang et al.\ \cite{whang2023data} emphasized that data collection disparities disproportionately harm underrepresented cohorts. We provide concrete empirical quantification of how localized data quality blindspots induce disparate subgroup harm while remaining undetected by global monitoring.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_pipeline.pdf}
+\caption{System architecture of the evaluated multi-tier data quality validation, localized error injection, and row-level quarantine remediation pipeline across urban mobility (NYC TLC) and e-commerce (Amazon Reviews) benchmarks.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Methodology and Experimental Design}
+
+\subsection{Datasets and Preprocessing}
+\textbf{NYC TLC Yellow Taxi Benchmark:} We ingest 36 monthly Parquet partitions spanning January 2021 through December 2023 from the NYC Taxi and Limousine Commission \cite{nyctlc2024}, totaling exactly 108,870,632 raw transaction rows. Records include pickup/dropoff timestamps, passenger counts, trip distances, zone identifiers, payment types, and metered fares. Clean baseline filtering $\mathcal{F}_{\text{clean}}$ enforces valid operational envelopes: $\text{passenger\_count} \in [1, 6]$, $\text{trip\_distance} \in [0.1, 100.0]$ statute miles, $\text{fare\_amount} \in [\$2.50, \$500.00]$, duration $\Delta t \in [1.0, 300.0]$ minutes, and valid NYC administrative borough assignments.
+
+\textbf{Multi-Category Amazon Reviews 2023:} We evaluate cross-domain generality on 23,748,032 customer reviews across six diverse product categories: \textit{Arts, Crafts \& Sewing} (8.97M), \textit{Software} (4.88M), \textit{Video Games} (4.62M), \textit{Musical Instruments} (3.02M), \textit{Appliances} (2.13M), and \textit{Digital Music} (0.13M) \cite{hou2024bridging}. Reviews are linked with 1.9M product metadata records (\texttt{store}, \texttt{average\_rating}, \texttt{rating\_number}, and price tiers).
+
+\begin{table}[t]
+\centering
+\caption{Taxonomy of Synthetic Error Corruption Modes}
+\label{tab:error_taxonomy}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+\textbf{Error Mode} & \textbf{Target Attribute(s)} & \textbf{Operational Root Cause} & \textbf{Mathematical Transformation} \\
+\midrule
+\texttt{missing} & \texttt{dist}, \texttt{pass\_cnt} & Telemetry sensor packet loss & $x_j \gets \text{NaN}$ \\
+\texttt{duplicate} & All row fields & Distributed pipeline replay & $\mathcal{D} \gets \mathcal{D} \cup \{x_i\}$ \\
+\texttt{unit\_distance} & \texttt{trip\_distance} & Metric conversion mismatch & $x_{\text{dist}} \times 1.609$ \\
+\texttt{unit\_fare} & \texttt{fare\_amount} & Denomination error (\$ to \textcent) & $x_{\text{fare}} \times 100$ \\
+\texttt{time\_swap} & \texttt{pickup}, \texttt{dropoff} & ETL parser timestamp reversal & $x_{\text{pu}} \leftrightarrow x_{\text{do}}$ \\
+\texttt{rating\_inv} & \texttt{rating} & Inverted Likert polarity ($r \neq 3$) & $r \gets 6.0 - r$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Synthetic Corruption Architecture}
+We synthesize five primary real-world ETL corruptions (Table~\ref{tab:error_taxonomy}). Ground-truth corruption indicators $\_inj \in \{0, 1\}$ are sequestered strictly for evaluation. Injections are tested under two candidate selection protocols:
+1) \textit{Global Uniform:} Corruptions are sampled uniformly across all rows.
+2) \textit{Subgroup Concentrated:} Corruptions are confined strictly to an operational subgroup: borough \textit{Queens} in TLC (which represents $\sim 9.8\%$ of total volume) or brand \textit{General Electric (GE)} in Amazon Reviews.
+
+\input{table_checks_taxonomy.tex}
+
+\subsection{Check Suite Formalization}
+Table~\ref{tab:checks_taxonomy} formalizes our two-tier validation hierarchy:
+\textbf{1) Basic Suite (Unary Range and Schema Assertions):} Standard assertions checking non-nullness, regulatory min/max boundaries, timestamp causality, and exact tuple deduplication.
+\textbf{2) Statistical Suite (Domain-Grounded Bivariate Assertions):}
+\textit{Epoch-Aware Tariff Lower Bound:} Metered taxi trips ($\text{RatecodeID}=1$) incur a base fare plus distance tariff ($0.70$ per $1/5$ mile, or $\$3.50/\text{mile}$). Traffic congestion can only increase fare-per-mile, never decrease it below highway free-flow conditions. Accounting for the December 19, 2022 regulatory fare hike (base fare increased from \$2.50 to \$3.00), effective tariff is:
+\begin{equation}
+r_{\text{eff}} = \frac{\text{fare\_amount} - \text{base}(t)}{\max(\text{trip\_distance}, 0.1)}
+\end{equation}
+Clean baseline data respects $r_{\min} = \text{Quantile}_{0.005}(r_{\text{eff}}) \approx \$3.20/\text{mile}$. Corrupting distance by $\times 1.609$ drops $r_{\text{eff}}$ below $\$2.17/\text{mile}$, triggering targeted isolation. Trips to JFK Airport ($\text{RatecodeID}=2$) operate under flat-fare regulation (\$52.00 pre-hike, \$70.00 post-hike); conditioning on rate codes eliminates false positives on Queens airport trips.
+\textit{Zone-Pair Distance Consistency:} Compares trip distance against empirical zone-pair distributions: $|\text{dist} - \text{MedianDist}(\text{PU}, \text{DO})| \le 3.5 \times \text{IQR}$.
+\textit{Lexical Sentiment and Catalog Divergence:} In e-commerce reviews, we apply VADER sentiment scoring \cite{hutto2014vader} to isolate stark semantic contradictions ($\text{Score} \ge 0.5 \wedge \text{rating} \le 2.0$), combined with catalog deviation checks ($|r - \bar{r}_{\text{item}}| > 2.8$ on items with $\ge 15$ reviews).
+
+\subsection{Model Training and Reproducibility Protocol}
+Downstream regression utilizes \texttt{HistGradientBoostingRegressor} \cite{pedregosa2011scikit} and GPU-accelerated XGBoost \cite{chen2016xgboost} with \texttt{QuantileDMatrix}. For sample benchmarks ($N=100,000$ in TLC, $N=50,000$ in Amazon), data is split into 80\% training and 20\% test partitions \textit{prior to error injection}. All experiments are replicated across 20 fixed random seeds ($s \in \{0, \dots, 19\}$). We report medians and bootstrap 95\% confidence intervals. Every number reported traces directly to \texttt{results/v2/registry.json}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig2_frontier.pdf}
+\caption{Detectability frontier across scale factors $c \in [1.05, 100.0]$ across 20 seeds. Unary range checks fail at modest unit shifts ($c \le 2.0$), closely tracking theoretical analytic CDF $P(c \cdot X > 100)$, whereas domain-grounded bivariate checks reliably detect subtle anomalies.}
+\label{fig:frontier}
+\end{figure*}
+
+\section{Experimental Evaluation}
+
+\subsection{The Detectability Frontier (E1)}
+Fig.~\ref{fig:frontier} plots detection recall across distance scale factors $c \in [1.05, 100.0]$. When distance is scaled by $c = 1.609$ (miles to kilometers), unary range checks fail completely to detect the anomaly: the theoretical probability of a valid NYC trip exceeding the 100-mile upper bound is $P(1.609 \cdot X > 100) \approx 2.16 \times 10^{-5}$ ($0.002\%$). In empirical testing across 20 seeds, basic range check recall on distance is 4.3\% (which represents the baseline suite false alarm rate on other features, with precision of only 1.5\%).
+In contrast, our bivariate statistical suite achieves a median recall of \textbf{48.2\%} [95\% CI: 46.7\%, 48.9\%] on $c = 1.609$. As shown in Fig.~\ref{fig:frontier}, statistical recall climbs monotonically from 5.3\% at $c=1.05$, to 15.8\% at $c=1.25$, 37.6\% at $c=1.50$, 77.7\% at $c=2.0$, and 99.6\% at $c=5.0$.
+
+\subsection{Baseline Comparison and Out-of-Distribution Tests (E2)}
+We compare five detection suites across 20 seeds on both target corruptions and out-of-distribution (OOD) corruptions (Table~\ref{tab:detection_summary} and registry):
+1) \textit{Basic Range:} Detects extreme label corruption (\texttt{unit\_fare}: 98.8\% recall) and structural faults (\texttt{missing}, \texttt{time\_swap}, \texttt{duplicate}: 100.0\% recall), but fails on \texttt{unit\_distance} (4.3\% recall, 1.5\% precision) and OOD Gaussian jitter (0.4\% recall).
+2) \textit{Batch Distribution Checks (Great Expectations):} Batch-level KS, mean, and quantile checks fire at the batch level but cannot isolate corrupted rows, yielding 9.5\% row recall with 5.0\% FPR.
+3) \textit{Epoch-Aware Tariff + Speed:} Achieves \textbf{57.2\% recall} on \texttt{unit\_distance} with 17.0\% precision. Furthermore, it generalizes to OOD Gaussian distance jitter, achieving \textbf{33.9\% recall}.
+4) \textit{Zone-Pair Distance Consistency:} Achieves 26.0\% recall on \texttt{unit\_distance} and uniquely detects spatial OOD location permutations (\textbf{20.6\% recall}, vs 1.3\% for tariff and 0.8\% for range).
+5) \textit{Isolation Forest:} Achieves 13.9\% recall on \texttt{unit\_distance} with 33.5\% FPR, exhibiting poor precision (4.4\%) in noisy tabular regimes.
+
+\input{table_detection_summary.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig3_doseresponse.pdf}
+\caption{Subgroup dose-response curves across corruption doses (5\% to 100\%) across 20 seeds with 95\% bootstrap CI bands. (a) Mobility: Queens raw shows extreme error (+370.4\%), while excluding flat-fare airport trips reveals true tariff-driven degradation (+45.7\%). (b) Reviews: Subgroup degradation across appliance brands.}
+\label{fig:doseresponse}
+\end{figure*}
+
+\subsection{Subgroup Dose-Response and Airport Confound (E3)}
+Fig.~\ref{fig:doseresponse} shows downstream degradation as within-subgroup corruption increases from 5\% to 100\%. In raw TLC data, when 100\% of Queens trips are corrupted by miles-to-km conversions, Queens MAE surges by \textbf{+370.4\%} [95\% CI: +306.8\%, +429.1\%]. Meanwhile, Manhattan MAE increases by +244.8\% under Manhattan corruption, while Brooklyn (+0.8\% [95\% CI: -3.2\%, +5.2\%]) and Bronx (-3.1\%) remain unaffected when corruption is confined to other boroughs.
+
+\textbf{Decoupling the Queens Airport Confound:} Queens hosts both JFK and LaGuardia airports. JFK trips operate on regulatory flat fares (\$52/\$70) where fare is completely invariant to trip distance. When gradient-boosted trees train on flat-fare trips corrupted by $\times 1.609$, the split criteria become severely distorted. To decouple this effect, we evaluate a dedicated cohort excluding airport flat-fare trips: Queens degradation drops from +370.4\% down to \textbf{+45.7\%} [95\% CI: +28.2\%, +76.3\%]. This demonstrates that the raw Queens degradation was heavily compounded by flat-fare regulatory anomalies.
+In Amazon Reviews (Fig.~\ref{fig:doseresponse}b), brand GE degradation reaches \textbf{+41.5\%} [95\% CI: +30.1\%, +55.5\%], Whirlpool reaches +51.5\%, and Frigidaire reaches +87.3\%, proving that localized subgroup harm occurs across diverse domains.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig4_alarmgap.pdf}
+\caption{Alarm-gap analysis across subgroup volume share ($s \in [0.01, 0.40]$) and within-subgroup corruption rate ($r \in [0.05, 1.00]$) across 20 seeds. Panel (a): Global citywide $\Delta\text{MAE}$ (\%). Panel (b): Queens subgroup $\Delta\text{MAE}$ (\%), illustrating the operational alarm gap where global alerts remain muted despite severe local harm.}
+\label{fig:alarmgap}
+\end{figure*}
+
+\subsection{The Alarm-Gap Analysis (E4)}
+Fig.~\ref{fig:alarmgap} maps global vs subgroup degradation across a 49-cell grid of volume share $s$ and corruption rate $r$.
+At the natural Queens volume share ($s = 9.8\%$):
+- At $r = 5\%$ corruption, global citywide $\Delta\text{MAE}$ is \textbf{+4.90\%} (remaining strictly below the standard $+5\%$ alert threshold), yet Queens subgroup MAE increases by \textbf{+9.74\%} (reaching +16.35\% in severe seeds).
+- At $r = 10\%$ corruption, global $\Delta\text{MAE}$ is +6.32\%, while Queens MAE increases by +14.71\%.
+- At $r = 20\%$ corruption, global $\Delta\text{MAE}$ is +9.51\%---which completely bypasses common $+10\%$ coarse pipeline alarms---yet Queens subgroup MAE deteriorates by \textbf{+26.10\%}.
+- At $r = 50\%$ corruption, global $\Delta\text{MAE}$ is +21.22\%, while Queens MAE degrades by \textbf{+64.26\%} [95\% CI: +41.5\%, +77.3\%].
+This establishes that aggregate monitoring exhibits systematic operational blindspots when data corruptions concentrate within operational subgroups.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_remediation.pdf}
+\caption{Remediation strategy Pareto comparison across 20 seeds. Shows downstream Queens test MAE vs clean rows discarded (\%). Statistical quarantine achieves substantial error recovery without halting pipelines.}
+\label{fig:remediation}
+\end{figure*}
+
+\subsection{Remediation Strategy Comparison (E5)}
+Fig.~\ref{fig:remediation} evaluates six remediation policies under identical experimental conditions (subgroup Queens corruption):
+1) \textit{Untreated:} Yields Queens test MAE of \textbf{\$3.801} (100\% corrupt retained).
+2) \textit{Batch Reject:} Discards all 40,000 batch rows (100\% clean discarded). While test MAE on clean test data is \$2.473, downstream operations completely halt.
+3) \textit{Random Drop Control:} Discarding the same number of rows at random yields MAE of \textbf{\$3.843} (19.4\% clean discarded, 80.7\% corrupt retained), demonstrating that dropping rows without defect isolation provides zero benefit.
+4) \textit{Range Quarantine:} Fails to isolate miles-to-km shifts, retaining 91.5\% of corrupt records and yielding MAE of \textbf{\$3.790}.
+5) \textit{Statistical Quarantine:} Reduces Queens MAE to \textbf{\$2.916}, retaining only 3.3\% of corrupted records while incurring 15.6\% clean row attrition.
+6) \textit{Inversion Repair ($\div 1.609$):} Dividing flagged distance values by 1.609 achieves MAE of \textbf{\$2.788} with 0.0\% clean row attrition, approaching the theoretical Oracle Quarantine baseline (\$2.709).
+
+\textbf{When Quarantine Is Worse Than Untreated:} Under uniform low-rate corruption ($r=5\%$ across all boroughs), statistical quarantine results in slightly higher overall MAE (\$2.757 vs \$2.596 untreated). This occurs because false-positive attrition on clean congested trips slightly reduces training sample density in uncorrupted regions, whereas subtle short-distance corruptions ($<1$ mile) exert minimal gradient distortion. Thus, statistical quarantine is optimal when corruptions concentrate in specific subgroups or feature ranges.
+
+\input{table_amazon_summary.tex}
+
+\subsection{Cross-Domain Generality: Amazon Reviews 2023}
+Table~\ref{tab:amazon_detection_summary} confirms that unit blindspots and subgroup recovery generalize to e-commerce. On rating scale inversion ($r \gets 6 - r$ on $r \neq 3$), basic range assertions achieve 0.0\% recall (precision undefined, \textit{n/a}), whereas our bivariate check suite achieves \textbf{65.6\% $\pm$ 1.1\% recall} (67.7\% $\pm$ 0.8\% precision). In brand GE, test MAE increases by +41.5\%, which is remediated to near-baseline parity via row quarantine.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig6_natural.pdf}
+\caption{Analysis of natural real-world anomalies across 108.87M raw TLC records. (a) Monthly violation rates (2021--2023). (b) Violation overlap distribution. (c) Downstream predictive improvement ($\Delta\text{MAE}$ \%) by borough after natural anomaly quarantine.}
+\label{fig:natural}
+\end{figure*}
+
+\subsection{Natural Anomalies in 108.87M Production Records (E8)}
+Evaluating our validation suite across all 108,870,632 untouched TLC records reveals \textbf{7,028,645 natural rule violations (6.46\%)}: missing passenger counts (3.82\%), invalid passenger counts (1.88\%), fare violations (0.71\%), and timestamp reversals (0.10\%).
+\textbf{Violation Overlap Analysis:} As shown in Fig.~\ref{fig:natural}b, 80.41\% of rows have 0 violations, 18.96\% violate exactly 1 rule, 0.61\% violate 2 rules, and 0.02\% violate 3+ rules.
+\textbf{Model Impact:} Quarantining natural anomalies improves downstream model accuracy: citywide MAE improves by \textbf{+13.2\%}, Manhattan improves by \textbf{+17.6\%}, and Queens improves by \textbf{+6.6\%} (Fig.~\ref{fig:natural}c).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig7_scaling.pdf}
+\caption{Horizontal scalability benchmarks from 100k to 108.87M rows across 3 seeds. (a) Validation and GPU XGBoost training throughput (rows/sec). (b) Wall-clock execution runtime (seconds), demonstrating linear $O(N)$ scaling.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Engine Fairness and Scalability (E6, E7)}
+\textbf{Horizontal Scaling up to 108.87M Rows (Fig.~\ref{fig:scaling}):} Streaming validation throughput scales from 132,406 rows/s at 100k up to \textbf{754,788 rows/s} at 108.87M rows. GPU XGBoost training with \texttt{QuantileDMatrix} sustains \textbf{222,832 rows/s} on the full dataset with bounded memory ($\le 1.8$ GB VRAM).
+\textbf{Engine Throughput and Cache States (E7):} On identical validation rules, vectorized Polars achieves \textbf{10.98M rows/s} (warm cache, no I/O) and 4.44M rows/s (cold cache, with I/O), delivering a \textbf{46.8$\times$ speedup} over Great Expectations 1.x in-memory streaming (234,857 rows/s warm).
+\textbf{Streaming Duplicate Leakage:} Chunked streaming engines cannot detect duplicates across chunk boundaries. At chunk size 10,000, \textbf{89.7\% of duplicate records leak} across chunks unnoticed (10.3\% recall). Increasing chunk size to 50,000 reduces leakage to 51.6\%, while full-batch memory is required for 100\% deduplication.
+
+\section{Discussion and Threats to Validity}
+\textbf{Threats to Validity:}
+1) \textit{Synthetic Injection Realism:} Synthetic corruptions may not encompass non-stationary operational drift. However, our natural anomaly benchmark on 108.87M records validates that real-world pipelines harbor substantial overlapping defects.
+2) \textit{Model Architecture:} We focused on gradient-boosted trees (\texttt{HistGradientBoosting}, XGBoost), the industry standard for tabular data; neural architectures may exhibit different sensitivity.
+3) \textit{Airport Confound:} As proven in Section IV-C, unconditioned subgroup analysis in transit datasets can conflate regulatory flat fares with data corruption.
+
+\section{Ethics Statement and Reproducibility}
+This work utilizes public open data (NYC TLC Open Data, Amazon Reviews 2023) containing no personally identifiable information. Polygon taxi zones prevent individual trajectory re-identification. Our subgroup findings demonstrate an operational risk: silent data quality degradations concentrated in marginalized areas can degrade dispatch and pricing models without triggering global pipeline alerts.
+
+\textbf{Reproducibility:} All code, check suites, and figures are deterministic. A unified Makefile and results registry (\texttt{results/v2/registry.json}) allow one-command verification. Pinned dependencies and scripts are hosted at \url{https://github.com/harsha-r/data-quality-at-scale}.
+
+\def\BIBdecl{\fontsize{7.6pt}{8.6pt}\selectfont\setlength{\itemsep}{-1.4pt}}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

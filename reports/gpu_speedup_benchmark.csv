@@ -1,0 +1,3 @@
+Device,Runtime_Seconds,Throughput_Rows_Sec,Speedup_Factor
+CPU (12-Core),4.3,232555.4,1.0
+GPU (RTX 3050 6GB),3.145,317973.1,1.37

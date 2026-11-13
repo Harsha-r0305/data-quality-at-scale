@@ -1,0 +1,9 @@
+scale_n,engine,mode,runtime_sec,throughput_rows_sec,peak_memory_mb,speedup_vs_ge
+100000,Polars,Warm_Cache_No_IO,0.0086,11640088.5,0.04,122.86
+100000,Polars,Cold_Cache_With_IO,0.0615,1626381.2,0.04,9.8
+100000,Great_Expectations,Warm_Cache_No_IO,1.0555,94744.0,11.38,1.0
+100000,Great_Expectations,Cold_Cache_With_IO,0.6023,166039.0,11.38,1.0
+1000000,Polars,Warm_Cache_No_IO,0.0911,10980082.1,0.0,46.75
+1000000,Polars,Cold_Cache_With_IO,0.2253,4439314.6,0.0,16.84
+1000000,Great_Expectations,Warm_Cache_No_IO,4.2579,234856.9,128.05,1.0
+1000000,Great_Expectations,Cold_Cache_With_IO,3.7933,263619.7,128.05,1.0

@@ -1,0 +1,4 @@
+dataset,scale_target,actual_rows,elapsed_seconds,throughput_rows_per_sec,flagged_anomalies,anomaly_rate_pct
+Amazon Reviews 2023,2000000,2000000,0.29,6844306.6,195028,9.751
+Amazon Reviews 2023,10000000,10000000,1.44,6952536.5,884842,8.848
+Amazon Reviews 2023,23748032,23748032,3.05,7798942.0,2244918,9.453

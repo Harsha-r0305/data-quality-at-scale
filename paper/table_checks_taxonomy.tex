@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering
+\caption{Comprehensive Formal Taxonomy of Automated Data Quality Validation Checks}
+\label{tab:checks_taxonomy}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+\textbf{Domain} & \textbf{Check Name} & \textbf{Target Attribute(s)} & \textbf{Formal Definition / Mathematical Threshold} & \textbf{Calibration Mechanism} \\
+\midrule
+\textbf{NYC TLC} & \texttt{null\_distance} & \texttt{trip\_distance} & $\text{trip\_distance} \neq \text{null}$ & Unary schema assertion \\
+\textbf{Mobility} & \texttt{null\_passengers} & \texttt{passenger\_count} & $\text{passenger\_count} \neq \text{null}$ & Unary schema assertion \\
+& \texttt{distance\_range} & \texttt{trip\_distance} & $0.1 \le \text{trip\_distance} \le 100.0\text{ statute miles}$ & Physical operational envelope \\
+& \texttt{fare\_range} & \texttt{fare\_amount} & $\$2.50 \le \text{fare\_amount} \le \$500.00\text{ USD}$ & TLC regulatory metered minimum/maximum \\
+& \texttt{passenger\_range} & \texttt{passenger\_count} & $1 \le \text{passenger\_count} \le 6\text{ passengers}$ & Vehicle licensed seating capacity \\
+& \texttt{dropoff\_after\_pickup} & \texttt{pickup}, \texttt{dropoff} & $t_{\text{dropoff}} > t_{\text{pickup}}$ & Physical temporal causality \\
+& \texttt{duplicate\_record} & All trip attributes & Exact match on $(t_{\text{pu}}, t_{\text{do}}, \text{PU}, \text{DO}, \text{dist}, \text{fare})$ & Idempotent pipeline deduplication \\
+& \texttt{bivariate\_tariff} & \texttt{fare}, \texttt{dist}, \texttt{RatecodeID} & $r_{\text{eff}} = \frac{\text{fare\_amount} - \text{base}(t)}{\max(\text{trip\_distance}, 0.1)} \ge r_{\min} \approx \$3.20/\text{mile}$ & Learned $0.5\%$ quantile of clean training baseline $\mathcal{D}_{\text{train}}$; \\
+& & & & conditioned on metered trips ($\text{RatecodeID}=1$) and epoch \\
+& \texttt{bivariate\_speed} & \texttt{dist}, \texttt{pickup}, \texttt{dropoff} & $v = \frac{\text{trip\_distance}}{\max((t_{\text{do}} - t_{\text{pu}})/3600, 10^{-4})} \le v_{\max} \approx 55.0\text{ mph}$ & Learned $99.5\%$ quantile of clean highway speeds in $\mathcal{D}_{\text{train}}$ \\
+& \texttt{zonepair\_consistency} & \texttt{dist}, \texttt{PULocationID}, \texttt{DOLocationID} & $|\text{dist} - \text{MedianDist}(\text{PU}, \text{DO})| \le 3.5 \times \text{IQR}(\text{PU}, \text{DO})$ & Empirical spatial distance distribution per zone pair \\
+\midrule
+\textbf{Amazon} & \texttt{null\_rating} & \texttt{rating} & $\text{rating} \neq \text{null} \wedge \text{rating} \in [1.0, 5.0]$ & Discrete integer Likert scale \\
+\textbf{Reviews} & \texttt{null\_review\_text} & \texttt{review\_text} & $\text{length}(\text{review\_text}) \ge 5\text{ characters}$ & Lexical non-empty string schema rule \\
+& \texttt{future\_timestamp} & \texttt{timestamp} & $t_{\text{review}} \le t_{\text{ingestion\_batch\_max}}$ & Causality barrier against clock skew \\
+& \texttt{duplicate\_review} & \texttt{user\_id}, \texttt{asin}, \texttt{timestamp} & Exact composite key match & Deduplication across pipeline partitions \\
+& \texttt{sentiment\_contradiction} & \texttt{rating}, \texttt{review\_text} & Flag if: $(\text{Score}_{\text{lex}}(\text{text}) \ge 0.5 \wedge \text{rating} \le 2.0)$ & Unsupervised lexicon sentiment classification; \\
+& & & or: $(\text{Score}_{\text{lex}}(\text{text}) \le -0.5 \wedge \text{rating} \ge 4.0)$ & polar token valence mapping \cite{hutto2014vader} \\
+& \texttt{catalog\_divergence} & \texttt{rating}, \texttt{average\_rating} & $|\text{rating} - \bar{r}_{\text{catalog}}| > 2.8\text{ stars}$ on items with $N_{\text{rev}} \ge 15$ & Empirical empirical rating variance across established catalog items \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

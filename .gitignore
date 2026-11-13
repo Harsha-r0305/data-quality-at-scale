@@ -1,0 +1,54 @@
+# Python Virtual Environment and Bytecode
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Datasets (large parquet files and CSV lookups)
+data/*.parquet
+data/*.csv
+!data/README.md
+!data/.gitkeep
+
+# Tools, Binaries, and Executables
+tools/*.exe
+tools/tectonic.exe
+*.exe
+*.zip
+*.tar.gz
+
+# Generated Figures, Images, and Presentations
+*.png
+*.jpg
+*.jpeg
+*.pptx
+figures/*.pdf
+figures/*.png
+figures/v2/*.pdf
+figures/v2/*.png
+paper/figures/*.pdf
+paper/main.pdf
+!figures/.gitkeep
+!figures/v2/.gitkeep
+
+# LaTeX Build Intermediates
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz
+paper/*.run.xml
+paper/*.bcf
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+paper_data_quality_at_scale.pdf
+*.pdf

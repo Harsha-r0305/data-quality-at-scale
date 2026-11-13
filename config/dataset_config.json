@@ -1,0 +1,63 @@
+{
+  "random_seed": 42,
+  "amazon_target_reviews": 20000000,
+  "actual_total_reviews": 23748032,
+  "categories_count": 6,
+  "categories": [
+    {
+      "name": "Appliances",
+      "review_subset": "raw_review_Appliances",
+      "meta_subset": "raw_meta_Appliances",
+      "total_reviews": 2128605,
+      "parquet_parts": 22,
+      "size_mb": 342.69
+    },
+    {
+      "name": "Digital_Music",
+      "review_subset": "raw_review_Digital_Music",
+      "meta_subset": "raw_meta_Digital_Music",
+      "total_reviews": 130434,
+      "parquet_parts": 3,
+      "size_mb": 37.67
+    },
+    {
+      "name": "Software",
+      "review_subset": "raw_review_Software",
+      "meta_subset": "raw_meta_Software",
+      "total_reviews": 4880181,
+      "parquet_parts": 49,
+      "size_mb": 641.28
+    },
+    {
+      "name": "Video_Games",
+      "review_subset": "raw_review_Video_Games",
+      "meta_subset": "raw_meta_Video_Games",
+      "total_reviews": 4624615,
+      "parquet_parts": 47,
+      "size_mb": 1087.48
+    },
+    {
+      "name": "Musical_Instruments",
+      "review_subset": "raw_review_Musical_Instruments",
+      "meta_subset": "raw_meta_Musical_Instruments",
+      "total_reviews": 3017439,
+      "parquet_parts": 31,
+      "size_mb": 604.11
+    },
+    {
+      "name": "Arts_Crafts_and_Sewing",
+      "review_subset": "raw_review_Arts_Crafts_and_Sewing",
+      "meta_subset": "raw_meta_Arts_Crafts_and_Sewing",
+      "total_reviews": 8966758,
+      "parquet_parts": 90,
+      "size_mb": 1344.18
+    }
+  ],
+  "unified_storage": {
+    "root_dir": "data_unified/amazon_joined",
+    "partition_column": "category",
+    "total_partitions": 242,
+    "total_size_mb": 4057.39,
+    "total_size_gb": 3.96
+  }
+}

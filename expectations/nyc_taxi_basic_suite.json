@@ -1,0 +1,72 @@
+{
+  "data_asset_type": null,
+  "expectation_suite_name": "nyc_taxi_basic_suite",
+  "expectations": [
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "trip_distance"
+      },
+      "meta": {
+        "notes": "Assert that trip distance is non-null."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "passenger_count"
+      },
+      "meta": {
+        "notes": "Assert that passenger count is non-null."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "fare_amount",
+        "min_value": 0.0,
+        "max_value": 500.0
+      },
+      "meta": {
+        "notes": "Regulatory physical bounds for metered taxi fares in NYC."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "trip_distance",
+        "min_value": 0.0,
+        "max_value": 100.0
+      },
+      "meta": {
+        "notes": "Statute mile physical bounds within the greater NYC metropolitan zone."
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "passenger_count",
+        "min_value": 1,
+        "max_value": 6
+      },
+      "meta": {
+        "notes": "Legal vehicle passenger capacity bounds under NYC TLC regulations."
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "tpep_dropoff_datetime",
+        "column_B": "tpep_pickup_datetime"
+      },
+      "meta": {
+        "notes": "Temporal monotonicity: dropoff timestamp must succeed pickup timestamp."
+      }
+    }
+  ],
+  "ge_cloud_id": null,
+  "meta": {
+    "great_expectations_version": "1.24.1"
+  }
+}
+

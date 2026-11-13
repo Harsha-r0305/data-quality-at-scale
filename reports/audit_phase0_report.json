@@ -1,0 +1,186 @@
+{
+  "dataset_inventory": {
+    "nyc_tlc_files": 36,
+    "nyc_tlc_total_rows": 108870632,
+    "amazon_reviews_rows": 200000,
+    "amazon_meta_rows": 94327
+  },
+  "test_set_cleanliness": {
+    "tlc": {
+      "is_clean": true,
+      "total_rows": 92373,
+      "train_rows": 73898,
+      "test_rows": 18475
+    },
+    "amazon": {
+      "is_clean": true,
+      "total_rows": 34514,
+      "train_rows": 27611,
+      "test_rows": 6903
+    }
+  },
+  "subgroup_sample_sizes": {
+    "tlc_test_boroughs": {
+      "Manhattan": 16583,
+      "Queens": 1797,
+      "Brooklyn": 76,
+      "Bronx": 17,
+      "Staten Island": 1,
+      "EWR": 1
+    },
+    "tlc_train_boroughs": {
+      "Manhattan": 66610,
+      "Queens": 6885,
+      "Brooklyn": 318,
+      "Bronx": 78,
+      "Staten Island": 7
+    },
+    "amazon_test_top_brands": {
+      "Whirlpool": 466,
+      "GE": 272,
+      "FRIGIDAIRE": 198,
+      "WATERDROP": 149,
+      "SAMSUNG": 144,
+      "BlueStars": 112,
+      "LG": 101,
+      "PERFECT POD": 100,
+      "Melitta": 80,
+      "Frigidaire": 75
+    },
+    "amazon_train_top_brands": {
+      "Whirlpool": 1775,
+      "GE": 1000,
+      "FRIGIDAIRE": 748,
+      "WATERDROP": 584,
+      "SAMSUNG": 519,
+      "LG": 495,
+      "BlueStars": 437,
+      "K&J": 342,
+      "PERFECT POD": 320,
+      "Melitta": 304
+    }
+  },
+  "model_attribution": {
+    "accuracy_degradation": {
+      "model": "HistGradientBoostingRegressor (scikit-learn)",
+      "params": "max_iter=100, random_state=seed",
+      "script": "run_experiments.py & run_amazon_experiments.py",
+      "results_file": "results/accuracy.csv & results/amazon_accuracy.csv"
+    },
+    "gpu_speedup": {
+      "model": "XGBoost (xgb.train)",
+      "params": "tree_method='hist', device='cuda', max_depth=8, QuantileDMatrix",
+      "script": "run_scale_benchmarks.py",
+      "results_file": "reports/gpu_speedup_benchmark.csv"
+    }
+  },
+  "paper_numerical_traceability": [
+    {
+      "claim": "TLC unit_distance basic recall == 0.0%",
+      "paper_text": "recall is exactly 0.000%",
+      "data_mean": 7.500000000000001e-05,
+      "data_std": 6.846531968814576e-05,
+      "matches": false
+    },
+    {
+      "claim": "TLC unit_distance statistical recall == 39.0% +- 0.4%",
+      "paper_text": "39.0% +- 0.4%",
+      "data_mean": 0.389675,
+      "data_std": 0.0035986108430893305,
+      "matches": true
+    },
+    {
+      "claim": "TLC unit_distance statistical precision == 89.6% +- 0.2%",
+      "paper_text": "89.6% +- 0.2%",
+      "data_mean": 0.8961049409586241,
+      "data_std": 0.0015741173337464095,
+      "matches": true
+    },
+    {
+      "claim": "Clean Baseline Citywide MAE == $0.90 +- $0.02",
+      "paper_text": "$0.90 +- $0.02",
+      "data_mean": 0.9045934329013816,
+      "data_std": 0.02422493149939032,
+      "matches": true
+    },
+    {
+      "claim": "Clean Baseline Manhattan MAE == $0.66 +- $0.02",
+      "paper_text": "$0.66 +- $0.02",
+      "data_mean": 0.6576105436793066,
+      "data_std": 0.01773298190182667,
+      "matches": true
+    },
+    {
+      "claim": "Clean Baseline Queens MAE == $2.83 +- $0.12",
+      "paper_text": "$2.83 +- $0.12",
+      "data_mean": 2.831499251865077,
+      "data_std": 0.12077717061950104,
+      "matches": true
+    },
+    {
+      "claim": "Queens unit_distance concentrated MAE increase == +153.1% +- 133.3%",
+      "paper_text": "+153.1% +- 133.3%",
+      "data_mean": 281.9547968235904,
+      "data_std": 14.014853658385855,
+      "max_seed": 304.33430934177954,
+      "matches": false
+    },
+    {
+      "claim": "Amazon rating_inversion basic recall == 0.0%",
+      "paper_text": "recall is exactly 0.000%",
+      "data_mean": 7.142857142856e-05,
+      "matches": false
+    },
+    {
+      "claim": "Amazon rating_inversion statistical recall == 65.6% +- 1.1%",
+      "paper_text": "65.6% +- 1.1%",
+      "data_mean": 0.6557857142857143,
+      "data_std": 0.011020620746248964,
+      "matches": true
+    },
+    {
+      "claim": "Amazon rating_inversion statistical precision == 67.7% +- 0.8%",
+      "paper_text": "67.7% +- 0.8%",
+      "data_mean": 0.6765517802249701,
+      "data_std": 0.008064957329127256,
+      "matches": true
+    },
+    {
+      "claim": "GE scaling total rows == 108,870,632",
+      "data_value": 108870632,
+      "matches": true
+    },
+    {
+      "claim": "GE scaling cumulative runtime == 443.85s",
+      "data_value": 443.8547758999848,
+      "matches": true
+    },
+    {
+      "claim": "GE scaling average throughput == 245,280 rows/s",
+      "data_value": 245284.3540530747,
+      "matches": true
+    }
+  ],
+  "mismatches_and_observations": [
+    {
+      "category": "Subgroup Sample Size Imbalance",
+      "observation": "In the 100k TLC sample, Manhattan represents ~90% (16,583 test rows) and Queens represents ~10% (1,797 test rows). Brooklyn has only 76 test rows (0.4%) and Bronx only 17 test rows (0.09%). Standard error estimation for Brooklyn and Bronx at 100k is unstable due to extremely small sample sizes."
+    },
+    {
+      "category": "Model Attribution Conflation",
+      "observation": "The paper states in several places that downstream impact was evaluated on both decision trees and GPU XGBoost. In reality, all MAE degradation and quarantine recovery numbers (results/accuracy.csv and results/amazon_accuracy.csv) were trained exclusively with scikit-learn HistGradientBoostingRegressor on CPU. GPU XGBoost was only used for the 1M-record speedup benchmark (reports/gpu_speedup_benchmark.csv). The revised paper must explicitly separate these roles."
+    },
+    {
+      "category": "High Variance in Queens Concentrated unit_distance",
+      "observation": "Under Queens-concentrated unit_distance injection (10% global rate = ~83% of Queens corrupted), the MAE increase across the 5 seeds ranges from +48.9% (seed 3) to +281.95% (seed 2), yielding mean +153.1% and a very large std dev of 133.3%. This heavy skew justifies switching from mean +- std to median and bootstrap 95% confidence intervals as mandated in Phase 1."
+    },
+    {
+      "category": "Amazon Catalog Feature Target Leakage Risk",
+      "observation": "The Amazon feature set includes 'average_rating' and 'rating_number' from item metadata. In the existing dataset, average_rating was computed over the entire historical category. This acts as a strong anchor prior that helps the model predict ratings even under corrupted text, attenuating downstream harm. This must be formally discussed in the paper's limitations."
+    },
+    {
+      "category": "Natural Anomalies vs Injected Errors",
+      "observation": "The full TLC scan flagged 7,028,645 natural anomalies (6.46% of the 108.87M records). Injected errors in E1-E5 are injected on clean filtered baseline data (clean_baseline). The paper correctly separates the clean baseline experimental protocol from the raw natural anomaly scan, but must emphasize that real-world anomalies exhibit overlapping rule violations."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "python_version": "3.11.9",
+  "packages": {
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "scikit-learn": "1.9.1",
+    "great_expectations": "1.24.1",
+    "pyarrow": "26.0.0",
+    "datasets": "2.21.0"
+  },
+  "timestamp": "2026-11-04T15:12:17Z",
+  "config": {
+    "dataset": "Amazon-Reviews-2023",
+    "category": "Appliances",
+    "sample": 35000,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "rates": [
+      0.01,
+      0.05,
+      0.1,
+      0.2
+    ],
+    "kinds": [
+      "missing",
+      "duplicate",
+      "rating_inversion",
+      "rating_scale",
+      "timestamp_drift"
+    ],
+    "suites": [
+      "basic",
+      "statistical"
+    ],
+    "target_brand": "GE"
+  }
+}
