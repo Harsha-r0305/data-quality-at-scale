@@ -2,13 +2,13 @@
 
 [![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Paper: IEEE Format](https://img.shields.io/badge/Paper-IEEE%20Format%20(6%20Pages)-red.svg)](paper/main.pdf)
+[![Paper: IEEE Format](https://img.shields.io/badge/Paper-IEEE%20Format%20(6%20Pages)-red.svg)](paper/main.tex)
 [![QA: Zero Mismatches](https://img.shields.io/badge/QA%20Verification-44%2F44%20Passed-brightgreen.svg)](reports/mismatch_report.md)
 [![Registry: 231 Metrics](https://img.shields.io/badge/Results%20Registry-231%20Metrics-purple.svg)](results/v2/registry.json)
 
 **Authors:** Harsha R & Gaurav S  
 **Affiliation:** Department of Computer Science & Engineering, Big Data Systems Laboratory  
-**Manuscript:** [paper/main.pdf](paper/main.pdf) (Compiled publication-ready IEEE conference format, $\le 6$ pages)  
+**Manuscript:** [paper/main.tex](paper/main.tex) (IEEE conference format, $\le 6$ pages; build the PDF locally with `make v2-paper`)  
 
 ---
 
@@ -72,7 +72,7 @@ dq_project/
 │   └── fig7_scaling.py / .pdf     # Horizontal scaling throughput & runtime
 ├── paper/                         # 6-page IEEE Conference submission
 │   ├── main.tex                   # LaTeX manuscript
-│   ├── main.pdf                   # Compiled publication-ready PDF (6 pages)
+│   ├── main.pdf                   # Built locally via `make v2-paper` (git-ignored)
 │   ├── references.bib             # Verified peer-reviewed bibliography
 │   ├── IEEEtran.cls               # Official IEEE conference style class
 │   ├── table_checks_taxonomy.tex  # Formal check taxonomy table
@@ -147,9 +147,9 @@ make all
 
 ---
 
-## 5. Expected Hardware Runtimes
+## 5. Expected Runtimes
 
-Evaluated on an **NVIDIA GeForce RTX 3050 Laptop GPU (6 GB VRAM)**, **12-Core Intel i5 CPU**, and **16 GB RAM**:
+Approximate runtimes on a consumer-grade laptop (an NVIDIA GPU is optional; CPU fallback is included). Absolute timings will vary with your hardware:
 
 | Phase / Target | Command | Seeds | Expected Runtime | Primary Output |
 | :--- | :--- | :---: | :---: | :--- |
@@ -169,7 +169,7 @@ Evaluated on an **NVIDIA GeForce RTX 3050 Laptop GPU (6 GB VRAM)**, **12-Core In
 
 ## 6. Zero-Fabrication Compliance Guarantee
 
-Every quantitative value in [paper/main.tex](paper/main.tex) and [paper/main.pdf](paper/main.pdf) traces directly to a reproducible result in [results/v2/registry.json](results/v2/registry.json). The automated test suite `tools/qa_verify_numbers.py` parses the compiled LaTeX and confirms that:
+Every quantitative value in [paper/main.tex](paper/main.tex) traces directly to a reproducible result in [results/v2/registry.json](results/v2/registry.json). The automated test suite `tools/qa_verify_numbers.py` parses the compiled LaTeX and confirms that:
 - 44 distinct statistical, throughput, recall, and dollar metrics match the registry exactly.
 - **Zero fabrication:** 0 mismatches detected ([reports/mismatch_report.md](reports/mismatch_report.md)).
 
