@@ -4,10 +4,11 @@
 [![QA: Zero Mismatches](https://img.shields.io/badge/QA%20Verification-44%2F44%20Passed-brightgreen.svg)](reports/mismatch_report.md)
 [![Registry: 231 Metrics](https://img.shields.io/badge/Results%20Registry-231%20Metrics-purple.svg)](results/v2/registry.json)
 
-**Team:**
-- Harsha R (PES1UG24AM115)
-- Gaurav S (PES1UG24AM104)
-
+# **Team:**
+| Name | SRN |
+|---|---|
+| Harsha R | PES1UG24AM115 |
+| Gaurav S. | PES1UG24AM104 |
 ---
 
 ## 1. Project Overview
